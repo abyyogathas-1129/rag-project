@@ -1,0 +1,15 @@
+# Secrets - never upload
+.env
+
+# Local Python environment
+.venv/
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+
+# Vector database created when the notebook runs
+chroma_db/
+
+# PDFs
+*.pdf
