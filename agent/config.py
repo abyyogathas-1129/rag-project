@@ -22,7 +22,8 @@ EMBEDDING_MODEL = os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding
 # How the PDF text is cut up and searched
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 150
-RESULTS_PER_QUESTION = 3
+RESULTS_PER_QUESTION = 6
+HISTORY_TURNS = 4  # how many earlier question/answer pairs the chatbot remembers
 
 
 def make_client():

@@ -73,6 +73,70 @@ button:disabled { opacity: .55; cursor: default; }
 .new-chat span { margin-right: 14px; }
 .new-chat:not(:disabled):hover { background: #ffffff24; }
 
+/* Recent chats list */
+.history {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 28px 20px 0;
+}
+.history-title {
+  margin: 0 12px 8px;
+  color: #ffffff8c;
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.history-list {
+  max-height: 34vh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  transition: background .15s;
+}
+.history-item:hover { background: #ffffff12; }
+.history-item.active { background: #ffffff1f; box-shadow: inset 3px 0 0 var(--gold); }
+.history-open {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 4px 9px 12px;
+  border: 0;
+  background: none;
+  color: #ffffffd0;
+  font-size: .95rem;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.history-item.active .history-open { color: white; }
+.history-delete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  opacity: 0;
+  transition: opacity .15s, background .15s;
+}
+.history-delete svg { width: 14px; height: 14px; fill: none; stroke: #ffffffb3; stroke-width: 2.2; stroke-linecap: round; }
+.history-item:hover .history-delete,
+.history-item:focus-within .history-delete { opacity: 1; }
+.history-delete:not(:disabled):hover { background: #ffffff1f; }
+
 /* Graduates photo (public/campus.png): black-and-white, tinted maroon, above the edition text */
 .sidebar-photo {
   flex: 1;
@@ -117,6 +181,10 @@ button:disabled { opacity: .55; cursor: default; }
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  background: white;
+}
+/* Soft glow behind the start page only */
+.chat:has(.chat-body.is-empty) {
   background:
     radial-gradient(ellipse 60% 45% at 50% 38%, #f3e3c255, transparent 70%),
     radial-gradient(ellipse 40% 35% at 80% 80%, #6d1a2d0d, transparent 70%),
@@ -295,7 +363,7 @@ button:disabled { opacity: .55; cursor: default; }
 .message.error { align-self: flex-start; background: #fbeaea; color: #7a1f1f; }
 
 /* Question box */
-.composer-area { padding-top: 14px; padding-bottom: 180px; }
+.composer-area { padding-top: 14px; padding-bottom: 20px; }
 .status { margin: 0 0 12px; color: #7a1f1f; font-size: 1.05rem; }
 .composer {
   display: flex;
@@ -367,11 +435,11 @@ button:disabled { opacity: .55; cursor: default; }
   .brand-name { font-size: 1.05rem; max-width: none; }
   .new-chat { margin: 0; padding: 10px 14px; font-size: 1rem; }
   .new-chat span { margin-right: 6px; }
-  .sidebar-photo { display: none; }
+  .sidebar-photo, .history { display: none; }
   .topbar { padding: 10px 16px; min-height: 0; font-size: .95rem; }
   .download { padding: 7px 12px; }
   .empty-state, .messages, .composer-area { padding-inline: 16px; }
-  .composer-area { padding-bottom: 80px; }
+  .composer-area { padding-bottom: 12px; }
   .chat-body.is-empty + .composer-row .composer-area { padding-bottom: 16px; }
   .empty-state { padding-top: 12px; }
   .intro { font-size: 0.8rem; margin: 10px auto 20px; }

@@ -68,6 +68,7 @@ def run_website(client, collection, pdf_path, open_browser=True):
         lambda question, history: chatbot.answer(question, history, client, collection),
         pdf_path=pdf_path,
         open_browser=open_browser,
+        title_fn=lambda question: chatbot.make_title(question, client),
     )
     print("Press Ctrl+C to stop.")
     try:

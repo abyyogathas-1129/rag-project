@@ -21,7 +21,11 @@ const SUGGESTIONS = [
   { icon: 'support', topic: 'Student support', question: 'What student support services are described?' },
 ]
 
-export default function EmptyState({ onPick, disabled }) {
+// The welcome text and example cards are only shown until the first chat;
+// after that a new chat starts with just the question box.
+export default function EmptyState({ onPick, disabled, firstVisit = true }) {
+  if (!firstVisit) return null
+
   return (
     <div className="empty-state">
       <p className="eyebrow">

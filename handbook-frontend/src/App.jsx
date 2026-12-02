@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { askHandbook } from './api.js'
+import { askHandbook, makeTitle } from './api.js'
+import { loadChats, makeId, saveChats, toHistory } from './chatStorage.js'
 import ChatForm from './components/ChatForm.jsx'
 import EmptyState from './components/EmptyState.jsx'
 import MessageList from './components/MessageList.jsx'
 import Sidebar from './components/Sidebar.jsx'
 
-let nextId = 0
-const makeMessage = (role, text) => ({ id: nextId++, role, text })
+const MEMORY_TURNS = 4 // earlier question/answer pairs sent with each question
+
+const makeMessage = (role, text) => ({ id: makeId(), role, text })
 
 export default function App() {
+  const [chats, setChats] = useState(loadChats) // saved chats, newest first
+  const [chatId, setChatId] = useState(null) // the open chat (null = new, not saved yet)
   const [messages, setMessages] = useState([])
-  const [history, setHistory] = useState([]) // [{ question, answer }] sent to the backend
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const inputRef = useRef(null)
   const bodyRef = useRef(null)
+  const titlesRef = useRef({}) // AI-made chat names that arrived before the chat was saved
 
   const focusInput = () => inputRef.current?.focus()
 
@@ -23,23 +27,66 @@ export default function App() {
     if (!busy) focusInput()
   }, [busy])
 
-  function newChat() {
-    setMessages([])
-    setHistory([])
+  // Keep the open chat's messages in the saved list
+  useEffect(() => {
+    if (!chatId || messages.length === 0) return
+    setChats((current) => {
+      const existing = current.find((chat) => chat.id === chatId)
+      if (existing?.messages === messages) return current // just opened, nothing new
+      const updated = {
+        id: chatId,
+        title: existing?.title ?? titlesRef.current[chatId] ?? null,
+        messages,
+        updatedAt: Date.now(),
+      }
+      return [updated, ...current.filter((chat) => chat.id !== chatId)]
+    })
+  }, [chatId, messages])
+
+  // Save to the browser whenever the list changes
+  useEffect(() => saveChats(chats), [chats])
+
+  function showChat(id, chatMessages) {
+    setChatId(id)
+    setMessages(chatMessages)
     setStatus('')
-    bodyRef.current?.scrollTo(0, 0) // show the start page from the top again
+    bodyRef.current?.scrollTo(0, 0)
     focusInput()
   }
 
+  const newChat = () => showChat(null, [])
+
+  function openChat(id) {
+    const chat = chats.find((item) => item.id === id)
+    if (chat) showChat(chat.id, chat.messages)
+  }
+
+  function deleteChat(id) {
+    setChats((current) => current.filter((chat) => chat.id !== id))
+    if (id === chatId) newChat()
+  }
+
   async function sendQuestion(question) {
+    const history = toHistory(messages).slice(-MEMORY_TURNS)
+    if (!chatId) {
+      // First message: this chat now gets saved, and the AI names it for the sidebar
+      const id = makeId()
+      setChatId(id)
+      makeTitle(question)
+        .catch(() => 'Untitled chat')
+        .then((title) => {
+          titlesRef.current[id] = title
+          setChats((current) => current.map((chat) => (chat.id === id ? { ...chat, title } : chat)))
+        })
+    }
+
     setMessages((current) => [...current, makeMessage('user', question)])
     setBusy(true)
     setStatus('')
 
     try {
-      const answer = await askHandbook(question, history.slice(-3))
+      const answer = await askHandbook(question, history)
       setMessages((current) => [...current, makeMessage('assistant', answer)])
-      setHistory((current) => [...current, { question, answer }])
     } catch (error) {
       setMessages((current) => [
         ...current,
@@ -51,9 +98,18 @@ export default function App() {
     }
   }
 
+  const firstVisit = chats.length === 0 && messages.length === 0 // nothing asked yet
+
   return (
     <div className="app">
-      <Sidebar onNewChat={newChat} disabled={busy} />
+      <Sidebar
+        chats={chats}
+        activeId={chatId}
+        onNewChat={newChat}
+        onOpenChat={openChat}
+        onDeleteChat={deleteChat}
+        disabled={busy}
+      />
 
       <main className="chat" aria-label="University handbook chat">
         <header className="topbar">
@@ -69,9 +125,10 @@ export default function App() {
           </a>
         </header>
 
-        <div className={messages.length === 0 ? 'chat-body is-empty' : 'chat-body'} ref={bodyRef}>
+        {/* is-empty centers the welcome page; after the first chat the box stays at the bottom */}
+        <div className={firstVisit ? 'chat-body is-empty' : 'chat-body'} ref={bodyRef}>
           {messages.length === 0 ? (
-            <EmptyState onPick={sendQuestion} disabled={busy} />
+            <EmptyState onPick={sendQuestion} disabled={busy} firstVisit={firstVisit} />
           ) : (
             <MessageList messages={messages} busy={busy} />
           )}

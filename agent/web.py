@@ -1,6 +1,7 @@
 """The backend for the React chat app.
 
 /api/chat          answers questions
+/api/title         makes a short name for a chat (shown in the sidebar)
 /api/handbook.pdf  downloads the handbook PDF
 everything else    the built React app
 """
@@ -34,7 +35,7 @@ def _find_file(url_path):
     return root / "index.html"
 
 
-def _make_handler(answer_fn, pdf_path):
+def _make_handler(answer_fn, pdf_path, title_fn=None):
     class Handler(BaseHTTPRequestHandler):
         def _send_pdf(self):
             if not pdf_path.is_file():
@@ -81,7 +82,8 @@ def _make_handler(answer_fn, pdf_path):
             self._send(200, file.read_bytes(), content_type)
 
         def do_POST(self):
-            if urlsplit(self.path).path != "/api/chat":
+            path = urlsplit(self.path).path
+            if path not in ("/api/chat", "/api/title"):
                 self._send_json(404, {"error": "Not found"})
                 return
 
@@ -99,7 +101,11 @@ def _make_handler(answer_fn, pdf_path):
                 return
 
             try:
-                self._send_json(200, {"answer": answer_fn(question, history)})
+                if path == "/api/title":
+                    title = title_fn(question) if title_fn else question
+                    self._send_json(200, {"title": title})
+                else:
+                    self._send_json(200, {"answer": answer_fn(question, history)})
             except Exception as error:  # show the problem in the chat instead of crashing
                 self._send_json(500, {"error": f"{type(error).__name__}: {error}"})
 
@@ -109,9 +115,13 @@ def _make_handler(answer_fn, pdf_path):
     return Handler
 
 
-def launch(answer_fn, pdf_path, port=8000, open_browser=True):
-    """Start the backend in the background. answer_fn(question, history) must return the answer text."""
-    handler = _make_handler(answer_fn, pdf_path)
+def launch(answer_fn, pdf_path, port=8000, open_browser=True, title_fn=None):
+    """Start the backend in the background.
+
+    answer_fn(question, history) must return the answer text;
+    title_fn(question) returns a short chat name for the sidebar.
+    """
+    handler = _make_handler(answer_fn, pdf_path, title_fn)
     try:
         server = ThreadingHTTPServer(("127.0.0.1", port), handler)
     except OSError:  # port already in use: let the system pick a free one

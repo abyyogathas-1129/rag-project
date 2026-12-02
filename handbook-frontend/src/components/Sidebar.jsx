@@ -19,7 +19,48 @@ function Logo() {
   )
 }
 
-export default function Sidebar({ onNewChat, disabled }) {
+function ChatHistory({ chats, activeId, onOpenChat, onDeleteChat, disabled }) {
+  if (chats.length === 0) return null
+
+  return (
+    <nav className="history" aria-label="Recent chats">
+      <p className="history-title">Recent chats</p>
+      <ul className="history-list">
+        {chats.map((chat) => {
+          const title = chat.title || 'New chat'
+          return (
+            <li key={chat.id} className={chat.id === activeId ? 'history-item active' : 'history-item'}>
+              <button
+                type="button"
+                className="history-open"
+                onClick={() => onOpenChat(chat.id)}
+                disabled={disabled}
+                title={title}
+                aria-current={chat.id === activeId ? 'page' : undefined}
+              >
+                {title}
+              </button>
+              <button
+                type="button"
+                className="history-delete"
+                onClick={() => onDeleteChat(chat.id)}
+                disabled={disabled}
+                aria-label={`Delete chat: ${title}`}
+                title="Delete chat"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+export default function Sidebar({ chats, activeId, onNewChat, onOpenChat, onDeleteChat, disabled }) {
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -30,6 +71,14 @@ export default function Sidebar({ onNewChat, disabled }) {
       <button type="button" className="new-chat" onClick={onNewChat} disabled={disabled}>
         <span aria-hidden="true">+</span> New chat
       </button>
+
+      <ChatHistory
+        chats={chats}
+        activeId={activeId}
+        onOpenChat={onOpenChat}
+        onDeleteChat={onDeleteChat}
+        disabled={disabled}
+      />
 
       <div className="sidebar-photo">
         {/* public/campus.png, turned black-and-white and tinted maroon in CSS */}
