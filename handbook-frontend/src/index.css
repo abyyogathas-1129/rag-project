@@ -73,21 +73,36 @@ button:disabled { opacity: .55; cursor: default; }
 .new-chat span { margin-right: 14px; }
 .new-chat:not(:disabled):hover { background: #ffffff24; }
 
-/* Faded campus photo (public/campus.jpg) behind the edition text */
+/* Graduates photo (public/campus.png): black-and-white, tinted maroon, above the edition text */
 .sidebar-photo {
   flex: 1;
-  display: flex;
-  align-items: flex-end;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
   margin-top: 32px;
-  padding: 0 32px 32px;
-  background:
-    linear-gradient(to bottom, var(--maroon) 0%, #551526b3 35%, #551526cc 70%, var(--maroon-deep) 100%),
-    url("/campus.jpg") center 30% / cover no-repeat;
+}
+.sidebar-image,
+.sidebar-tint {
+  grid-area: 1 / 1;
+  align-self: end;
+  height: min(100%, 360px);
+}
+.sidebar-image {
+  background: url("/campus.png") center bottom / cover no-repeat;
+  filter: grayscale(1) contrast(1.15) brightness(.95);
+}
+.sidebar-tint {
+  position: relative; /* sit above the filtered photo */
+  background: linear-gradient(to bottom,
+    var(--maroon) 0%,
+    #551526e3 22%,
+    #551526bf 50%,
+    #551526c7 78%,
+    #43101def 100%);
 }
 .edition {
-  width: 100%;
-  margin: 0;
-  padding-top: 26px;
+  margin: 0 32px;
+  padding: 26px 0 32px;
   border-top: 1px solid #ffffff40;
   display: flex;
   flex-direction: column;
@@ -144,7 +159,7 @@ button:disabled { opacity: .55; cursor: default; }
 }
 
 /* Start screen */
-.empty-state { padding-top: 96px; padding-bottom: 32px; }
+.empty-state { padding-top: 24px; padding-bottom: 32px; }
 .empty-state h1 {
   max-width: 13ch;
   margin: 0;
@@ -156,9 +171,9 @@ button:disabled { opacity: .55; cursor: default; }
 }
 .intro {
   max-width: 34em;
-  margin: 28px 0 40px;
+  margin: 16px 0 28px;
   color: var(--muted);
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   line-height: 1.6;
 }
 .suggestions {
@@ -214,12 +229,12 @@ button:disabled { opacity: .55; cursor: default; }
 .message.error { align-self: flex-start; background: #fbeaea; color: #7a1f1f; }
 
 /* Question box */
-.composer-area { padding-top: 12px; padding-bottom: 28px; }
-.status { margin: 0 0 10px; color: #7a1f1f; font-size: .95rem; }
+.composer-area { padding-top: 14px; padding-bottom: 180px; }
+.status { margin: 0 0 12px; color: #7a1f1f; font-size: 1.05rem; }
 .composer {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   padding: 10px 10px 10px 24px;
   border: 1px solid var(--composer-line);
   border-radius: 18px;
@@ -231,9 +246,9 @@ button:disabled { opacity: .55; cursor: default; }
   flex: 1;
   min-width: 0;
   border: 0;
-  padding: 10px 0;
+  padding: 12px 0;
   font: inherit;
-  font-size: 1.15rem;
+  font-size: 1rem;
   color: var(--ink);
   background: transparent;
 }
@@ -245,43 +260,18 @@ button:disabled { opacity: .55; cursor: default; }
   padding: 13px 22px;
   background: var(--maroon-button);
   color: white;
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 700;
   white-space: nowrap;
 }
 .composer button:not(:disabled):hover { background: var(--maroon); }
-
-/* ---------- Welcome screen ---------- */
-.welcome-screen {
-  width: min(480px, calc(100% - 32px));
-  padding: 36px;
-  border: 2px solid var(--gold);
-  border-radius: 20px;
-  background: var(--maroon);
-  color: #f6ecd8;
-  text-align: center;
-  box-shadow: 0 24px 60px #55152640;
-}
-.welcome-screen::backdrop { background: #fff; }
-.welcome-screen p:first-child { color: var(--gold-text); }
-.welcome-screen h2 { color: var(--gold); }
-.welcome-screen button {
-  padding: 12px 24px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--gold);
-  color: var(--maroon);
-  font-weight: 700;
-}
-.welcome-screen button:hover { background: var(--gold-text); }
-.welcome-screen button:focus-visible { outline-color: #fff; }
 
 /* ---------- Smaller screens ---------- */
 @media (max-width: 1000px) {
   .app { grid-template-columns: 280px 1fr; }
   .suggestions { grid-template-columns: 1fr; }
   .empty-state, .messages, .composer-area { padding-inline: 32px; }
-  .empty-state { padding-top: 56px; }
+  .empty-state { padding-top: 20px; }
 }
 
 @media (max-width: 720px) {
@@ -296,8 +286,9 @@ button:disabled { opacity: .55; cursor: default; }
   .topbar { padding: 10px 16px; min-height: 0; font-size: .95rem; }
   .download { padding: 7px 12px; }
   .empty-state, .messages, .composer-area { padding-inline: 16px; }
-  .empty-state { padding-top: 32px; }
-  .intro { font-size: 1.1rem; margin: 18px 0 26px; }
+  .composer-area { padding-bottom: 80px; }
+  .empty-state { padding-top: 12px; }
+  .intro { font-size: 0.8rem; margin: 10px 0 20px; }
   .message { max-width: 92%; }
   .composer { padding-left: 16px; }
   .composer input { font-size: 1rem; }

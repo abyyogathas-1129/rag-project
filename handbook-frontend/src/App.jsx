@@ -4,7 +4,6 @@ import ChatForm from './components/ChatForm.jsx'
 import EmptyState from './components/EmptyState.jsx'
 import MessageList from './components/MessageList.jsx'
 import Sidebar from './components/Sidebar.jsx'
-import WelcomeScreen from './components/WelcomeScreen.jsx'
 
 let nextId = 0
 const makeMessage = (role, text) => ({ id: nextId++, role, text })
@@ -83,8 +82,6 @@ export default function App() {
           <ChatForm onSend={sendQuestion} disabled={busy} inputRef={inputRef} />
         </div>
       </main>
-
-      <WelcomeScreen onClose={focusInput} />
     </div>
   )
 }

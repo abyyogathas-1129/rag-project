@@ -32,6 +32,9 @@ export default function Sidebar({ onNewChat, disabled }) {
       </button>
 
       <div className="sidebar-photo">
+        {/* public/campus.png, turned black-and-white and tinted maroon in CSS */}
+        <div className="sidebar-image" aria-hidden="true" />
+        <div className="sidebar-tint" aria-hidden="true" />
         <p className="edition">
           <strong>University handbook</strong>
           <span>2024–2025 edition</span>
