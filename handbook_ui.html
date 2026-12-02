@@ -119,5 +119,57 @@ document.querySelector("#chat-form").addEventListener("submit", async (event) =>
 
 newChat();
 </script>
+
+<style>
+    #welcome-screen {
+        width: min(480px, calc(100% - 32px));
+        padding: 36px;
+        border: 1px solid #e5c582;
+        border-radius: 20px;
+        background: #fff;
+        color: #531525;
+        text-align: center;
+        box-shadow: 0 20px 60px #0003;
+    }
+
+    #welcome-screen::backdrop {
+        background: #531525;
+    }
+
+    #welcome-screen form {
+        display: block;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+    }
+
+    #welcome-screen button {
+        padding: 12px 24px;
+        border: 0;
+        border-radius: 10px;
+        background: #e5c582;
+        color: #531525;
+        font-weight: 700;
+    }
+</style>
+
+<dialog id="welcome-screen" aria-labelledby="welcome-title">
+    <p>University of Kelaniya</p>
+    <h2 id="welcome-title">Welcome to the Handbook Assistant</h2>
+    <p>Ask questions about your student handbook and see the relevant PDF pages.</p>
+
+    <form method="dialog">
+        <button type="submit">Start chatting</button>
+    </form>
+</dialog>
+
+<script>
+    const welcomeScreen = document.getElementById("welcome-screen");
+    welcomeScreen.showModal();
+
+    welcomeScreen.addEventListener("close", () => {
+        document.getElementById("question")?.focus();
+    });
+</script>
 </body>
 </html>
