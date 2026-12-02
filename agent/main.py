@@ -63,9 +63,10 @@ def chat_in_terminal(client, collection):
         history.append({"question": question, "answer": answer})
 
 
-def run_website(client, collection, open_browser=True):
+def run_website(client, collection, pdf_path, open_browser=True):
     server = web.launch(
         lambda question, history: chatbot.answer(question, history, client, collection),
+        pdf_path=pdf_path,
         open_browser=open_browser,
     )
     print("Press Ctrl+C to stop.")
@@ -82,7 +83,8 @@ def main():
     parser = argparse.ArgumentParser(description="University of Kelaniya Handbook Assistant")
     parser.add_argument("--web", action="store_true", help="chat in the browser instead of the terminal")
     parser.add_argument("--rebuild", action="store_true", help="re-read the PDF and rebuild the database")
-    parser.add_argument("--pdf", type=Path, default=config.PDF_PATH, help="PDF to use with --rebuild")
+    parser.add_argument("--pdf", type=Path, default=config.PDF_PATH,
+                        help="handbook PDF (used by --rebuild and the download button)")
     parser.add_argument("--no-browser", action="store_true", help="with --web: don't open the browser")
     args = parser.parse_args()
 
@@ -95,7 +97,7 @@ def main():
         print(f"Using saved database: {collection.count()} chunks (add --rebuild to recreate it).")
 
     if args.web:
-        run_website(client, collection, open_browser=not args.no_browser)
+        run_website(client, collection, args.pdf, open_browser=not args.no_browser)
     else:
         chat_in_terminal(client, collection)
 

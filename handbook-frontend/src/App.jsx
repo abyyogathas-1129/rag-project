@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { askHandbook } from './api.js'
 import ChatForm from './components/ChatForm.jsx'
+import EmptyState from './components/EmptyState.jsx'
 import MessageList from './components/MessageList.jsx'
+import Sidebar from './components/Sidebar.jsx'
 import WelcomeScreen from './components/WelcomeScreen.jsx'
-
-const FIRST_MESSAGE = 'What would you like to know about the university handbook?'
 
 let nextId = 0
 const makeMessage = (role, text) => ({ id: nextId++, role, text })
 
 export default function App() {
-  const [messages, setMessages] = useState(() => [makeMessage('assistant', FIRST_MESSAGE)])
+  const [messages, setMessages] = useState([])
   const [history, setHistory] = useState([]) // [{ question, answer }] sent to the backend
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const inputRef = useRef(null)
+  const bodyRef = useRef(null)
 
   const focusInput = () => inputRef.current?.focus()
 
@@ -24,22 +25,22 @@ export default function App() {
   }, [busy])
 
   function newChat() {
-    setMessages([makeMessage('assistant', FIRST_MESSAGE)])
+    setMessages([])
     setHistory([])
     setStatus('')
+    bodyRef.current?.scrollTo(0, 0) // show the start page from the top again
     focusInput()
   }
 
   async function sendQuestion(question) {
     setMessages((current) => [...current, makeMessage('user', question)])
     setBusy(true)
-    setStatus('Searching the handbook...')
+    setStatus('')
 
     try {
       const answer = await askHandbook(question, history.slice(-3))
       setMessages((current) => [...current, makeMessage('assistant', answer)])
       setHistory((current) => [...current, { question, answer }])
-      setStatus('')
     } catch (error) {
       setMessages((current) => [
         ...current,
@@ -52,24 +53,38 @@ export default function App() {
   }
 
   return (
-    <main>
-      <section className="panel" aria-label="University handbook chat">
-        <header className="panel-header">
-          <h1>Kelaniya Handbook Assistant</h1>
-          <button type="button" className="reset" onClick={newChat} disabled={busy}>
-            New chat
-          </button>
+    <div className="app">
+      <Sidebar onNewChat={newChat} disabled={busy} />
+
+      <main className="chat" aria-label="University handbook chat">
+        <header className="topbar">
+          <span>University of Kelaniya</span>
+          <a className="download" href="/api/handbook.pdf" download>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none"
+                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>
+              Download<span className="download-extra"> handbook</span>
+            </span>
+          </a>
         </header>
 
-        <MessageList messages={messages} />
+        <div className="chat-body" ref={bodyRef}>
+          {messages.length === 0 ? (
+            <EmptyState onPick={sendQuestion} disabled={busy} />
+          ) : (
+            <MessageList messages={messages} busy={busy} />
+          )}
+        </div>
 
-        <div className="input-area">
-          <p className="status" role="status">{status}</p>
+        <div className="composer-area">
+          {status && <p className="status" role="status">{status}</p>}
           <ChatForm onSend={sendQuestion} disabled={busy} inputRef={inputRef} />
         </div>
-      </section>
+      </main>
 
       <WelcomeScreen onClose={focusInput} />
-    </main>
+    </div>
   )
 }

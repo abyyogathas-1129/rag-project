@@ -12,7 +12,7 @@ export default function ChatForm({ onSend, disabled, inputRef }) {
   }
 
   return (
-    <form className="chat-form" onSubmit={handleSubmit}>
+    <form className="composer" onSubmit={handleSubmit}>
       <input
         ref={inputRef}
         value={question}
@@ -23,7 +23,7 @@ export default function ChatForm({ onSend, disabled, inputRef }) {
         required
       />
       <button type="submit" disabled={disabled}>
-        Send
+        Send <span aria-hidden="true">↑</span>
       </button>
     </form>
   )

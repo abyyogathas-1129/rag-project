@@ -1,7 +1,13 @@
-"""The backend for the React chat app: answers questions at /api/chat and serves the built app."""
+"""The backend for the React chat app.
+
+/api/chat          answers questions
+/api/handbook.pdf  downloads the handbook PDF
+everything else    the built React app
+"""
 
 import json
 import mimetypes
+import shutil
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
@@ -28,8 +34,21 @@ def _find_file(url_path):
     return root / "index.html"
 
 
-def _make_handler(answer_fn):
+def _make_handler(answer_fn, pdf_path):
     class Handler(BaseHTTPRequestHandler):
+        def _send_pdf(self):
+            if not pdf_path.is_file():
+                self._send_json(404, {"error": "The handbook PDF was not found."})
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Length", str(pdf_path.stat().st_size))
+            self.send_header("Content-Disposition", f'attachment; filename="{pdf_path.name}"')
+            self.end_headers()
+            with pdf_path.open("rb") as file:
+                shutil.copyfileobj(file, self.wfile)  # send in pieces, the PDF is large
+
+
         def _send(self, status, data, content_type):
             if isinstance(data, str):
                 data = data.encode("utf-8")
@@ -44,6 +63,9 @@ def _make_handler(answer_fn):
 
         def do_GET(self):
             path = urlsplit(self.path).path
+            if path == "/api/handbook.pdf":
+                self._send_pdf()
+                return
             if path.startswith("/api/"):
                 self._send_json(404, {"error": "Not found"})
                 return
@@ -87,9 +109,9 @@ def _make_handler(answer_fn):
     return Handler
 
 
-def launch(answer_fn, port=8000, open_browser=True):
+def launch(answer_fn, pdf_path, port=8000, open_browser=True):
     """Start the backend in the background. answer_fn(question, history) must return the answer text."""
-    handler = _make_handler(answer_fn)
+    handler = _make_handler(answer_fn, pdf_path)
     try:
         server = ThreadingHTTPServer(("127.0.0.1", port), handler)
     except OSError:  # port already in use: let the system pick a free one

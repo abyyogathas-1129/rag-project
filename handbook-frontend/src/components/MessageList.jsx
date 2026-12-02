@@ -1,16 +1,15 @@
 import { useEffect, useRef } from 'react'
 
-export default function MessageList({ messages }) {
-  const listRef = useRef(null)
+export default function MessageList({ messages, busy }) {
+  const endRef = useRef(null)
 
   // Keep the newest message in view
   useEffect(() => {
-    const list = listRef.current
-    list.scrollTop = list.scrollHeight
-  }, [messages])
+    endRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages, busy])
 
   return (
-    <div ref={listRef} className="messages" role="log" aria-label="Chat messages">
+    <div className="messages" role="log" aria-label="Chat messages">
       {messages.map((message) => (
         <p
           key={message.id}
@@ -20,6 +19,8 @@ export default function MessageList({ messages }) {
           {message.text}
         </p>
       ))}
+      {busy && <p className="message assistant pending">Searching the handbook…</p>}
+      <div ref={endRef} />
     </div>
   )
 }

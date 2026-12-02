@@ -38,6 +38,7 @@ Instructions:
 REWRITE_TEMPLATE = """Rewrite the latest question so it can be understood on its own.
 Use the previous conversation only to clarify what the question refers to.
 If the question is already clear, return it as written.
+If the latest message is only a greeting (like "hi" or "good morning"), return it exactly as written.
 Return only the question.
 
 Previous conversation:
