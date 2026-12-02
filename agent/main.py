@@ -2,8 +2,14 @@
 
 Run from the project folder:
     python agent/main.py            chat in the terminal
-    python agent/main.py --web      chat in your browser
+    python agent/main.py --web      chat in your browser (the React app in handbook-frontend)
     python agent/main.py --rebuild  re-read the PDF and rebuild the search database first
+
+The browser app must be built once (and again after changing it):
+    cd handbook-frontend
+    npm run build
+While working on the React app, run `npm run dev` there instead; it forwards
+chat requests to this backend, so keep `python agent/main.py --web` running too.
 """
 
 import argparse

@@ -1,18 +1,38 @@
-"""The chat website: shows handbook_ui.html and answers questions sent to /api/chat."""
+"""The backend for the React chat app: answers questions at /api/chat and serves the built app."""
 
 import json
+import mimetypes
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
-from config import UI_PATH
+from config import FRONTEND_DIST
+
+NOT_BUILT_PAGE = """<!doctype html><meta charset="utf-8"><title>Handbook Assistant</title>
+<body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px;line-height:1.6">
+<h1>The chat app hasn't been built yet</h1>
+<p>In a terminal, run:</p>
+<pre style="background:#f2f6f3;padding:12px;border-radius:8px">cd handbook-frontend
+npm run build</pre>
+<p>Then refresh this page. Or, while developing, run <code>npm run dev</code> in
+<code>handbook-frontend</code> and open the address it prints.</p></body>"""
+
+
+def _find_file(url_path):
+    """Map a URL to a file inside the built app. Unknown paths get index.html."""
+    root = FRONTEND_DIST.resolve()
+    candidate = (root / unquote(url_path).lstrip("/")).resolve()
+    if candidate.is_file() and candidate.is_relative_to(root):  # never serve files outside dist/
+        return candidate
+    return root / "index.html"
 
 
 def _make_handler(answer_fn):
     class Handler(BaseHTTPRequestHandler):
-        def _send(self, status, body, content_type):
-            data = body.encode("utf-8")
+        def _send(self, status, data, content_type):
+            if isinstance(data, str):
+                data = data.encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
@@ -23,11 +43,20 @@ def _make_handler(answer_fn):
             self._send(status, json.dumps(payload), "application/json; charset=utf-8")
 
         def do_GET(self):
-            if urlsplit(self.path).path in ("/", "/index.html"):
-                # Read the page each time, so edits to handbook_ui.html show up on refresh
-                self._send(200, UI_PATH.read_text(encoding="utf-8"), "text/html; charset=utf-8")
-            else:
+            path = urlsplit(self.path).path
+            if path.startswith("/api/"):
                 self._send_json(404, {"error": "Not found"})
+                return
+
+            file = _find_file(path)
+            if not file.is_file():
+                self._send(200, NOT_BUILT_PAGE, "text/html; charset=utf-8")
+                return
+
+            content_type = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+            if content_type.startswith("text/") or content_type.endswith("javascript"):
+                content_type += "; charset=utf-8"
+            self._send(200, file.read_bytes(), content_type)
 
         def do_POST(self):
             if urlsplit(self.path).path != "/api/chat":
@@ -49,7 +78,7 @@ def _make_handler(answer_fn):
 
             try:
                 self._send_json(200, {"answer": answer_fn(question, history)})
-            except Exception as error:  # show the problem in the page instead of crashing
+            except Exception as error:  # show the problem in the chat instead of crashing
                 self._send_json(500, {"error": f"{type(error).__name__}: {error}"})
 
         def log_message(self, format, *args):
@@ -59,17 +88,21 @@ def _make_handler(answer_fn):
 
 
 def launch(answer_fn, port=8000, open_browser=True):
-    """Start the website in the background. answer_fn(question, history) must return the answer text."""
+    """Start the backend in the background. answer_fn(question, history) must return the answer text."""
     handler = _make_handler(answer_fn)
     try:
         server = ThreadingHTTPServer(("127.0.0.1", port), handler)
     except OSError:  # port already in use: let the system pick a free one
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        print(f"Port {port} is busy, using {server.server_address[1]} instead "
+              "(npm run dev only forwards to 8000).")
 
     Thread(target=server.serve_forever, daemon=True).start()
 
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"Handbook chatbot running at {url}")
+    if not (FRONTEND_DIST / "index.html").is_file():
+        print("The React app isn't built yet: run `npm run build` in handbook-frontend.")
     if open_browser:
         webbrowser.open(url)
     return server

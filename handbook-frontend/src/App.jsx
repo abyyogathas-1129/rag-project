@@ -1,122 +1,75 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useRef, useState } from 'react'
+import { askHandbook } from './api.js'
+import ChatForm from './components/ChatForm.jsx'
+import MessageList from './components/MessageList.jsx'
+import WelcomeScreen from './components/WelcomeScreen.jsx'
 
-function App() {
-  const [count, setCount] = useState(0)
+const FIRST_MESSAGE = 'What would you like to know about the university handbook?'
+
+let nextId = 0
+const makeMessage = (role, text) => ({ id: nextId++, role, text })
+
+export default function App() {
+  const [messages, setMessages] = useState(() => [makeMessage('assistant', FIRST_MESSAGE)])
+  const [history, setHistory] = useState([]) // [{ question, answer }] sent to the backend
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const inputRef = useRef(null)
+
+  const focusInput = () => inputRef.current?.focus()
+
+  // Put the cursor back in the box after each answer
+  useEffect(() => {
+    if (!busy) focusInput()
+  }, [busy])
+
+  function newChat() {
+    setMessages([makeMessage('assistant', FIRST_MESSAGE)])
+    setHistory([])
+    setStatus('')
+    focusInput()
+  }
+
+  async function sendQuestion(question) {
+    setMessages((current) => [...current, makeMessage('user', question)])
+    setBusy(true)
+    setStatus('Searching the handbook...')
+
+    try {
+      const answer = await askHandbook(question, history.slice(-3))
+      setMessages((current) => [...current, makeMessage('assistant', answer)])
+      setHistory((current) => [...current, { question, answer }])
+      setStatus('')
+    } catch (error) {
+      setMessages((current) => [
+        ...current,
+        makeMessage('error', `Sorry, that didn't work: ${error.message}`),
+      ])
+      setStatus('Check that the Python server is running (python agent/main.py --web), then try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main>
+      <section className="panel" aria-label="University handbook chat">
+        <header className="panel-header">
+          <h1>Kelaniya Handbook Assistant</h1>
+          <button type="button" className="reset" onClick={newChat} disabled={busy}>
+            New chat
+          </button>
+        </header>
 
-      <div className="ticks"></div>
+        <MessageList messages={messages} />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
+        <div className="input-area">
+          <p className="status" role="status">{status}</p>
+          <ChatForm onSend={sendQuestion} disabled={busy} inputRef={inputRef} />
         </div>
       </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <WelcomeScreen onClose={focusInput} />
+    </main>
   )
 }
-
-export default App
