@@ -117,6 +117,10 @@ button:disabled { opacity: .55; cursor: default; }
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 38%, #f3e3c255, transparent 70%),
+    radial-gradient(ellipse 40% 35% at 80% 80%, #6d1a2d0d, transparent 70%),
+    white;
 }
 .topbar {
   display: flex;
@@ -149,6 +153,14 @@ button:disabled { opacity: .55; cursor: default; }
   min-height: 0;
   overflow-y: auto;
 }
+/* Start page: heading, cards and question box sit together in the middle of the screen */
+.chat-body.is-empty { flex: 0 1 auto; margin-top: auto; }
+.chat-body.is-empty + .composer-row { margin-bottom: auto; }
+.chat-body.is-empty + .composer-row .composer-area { padding-bottom: min(16vh, 150px); } /* bigger = higher */
+/* Both rows keep the same scrollbar space, so the cards and the question box line up */
+.chat-body,
+.composer-row { scrollbar-gutter: stable; }
+.composer-row { overflow: hidden; }
 .empty-state,
 .messages,
 .composer-area {
@@ -159,19 +171,36 @@ button:disabled { opacity: .55; cursor: default; }
 }
 
 /* Start screen */
-.empty-state { padding-top: 24px; padding-bottom: 32px; }
-.empty-state h1 {
-  max-width: 13ch;
-  margin: 0;
-  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
-  font-size: clamp(2.6rem, 5.4vw, 4.4rem);
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+.empty-state { padding-top: 24px; padding-bottom: 30px; text-align: center; }
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 6px 14px;
+  border: 1px solid #ead9ad;
+  border-radius: 999px;
+  background: #fbf5e6;
+  color: var(--maroon-button);
+  font-size: .8rem;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
+.eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: #c9962f; box-shadow: 0 0 0 3px #c9962f2e; }
+.empty-state h1 {
+  max-width: 15ch;
+  margin: 0 auto;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.empty-state h1 em { color: var(--maroon-button); font-style: italic; }
 .intro {
   max-width: 34em;
-  margin: 16px 0 28px;
+  margin: 14px auto 32px;
   color: var(--muted);
   font-size: 1.05rem;
   line-height: 1.6;
@@ -179,32 +208,69 @@ button:disabled { opacity: .55; cursor: default; }
 .suggestions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 16px;
+  text-align: left;
 }
 .suggestion {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 22px;
+  gap: 6px;
+  padding: 20px;
   border: 1px solid var(--card-line);
-  border-radius: 14px;
-  background: white;
+  border-radius: 16px;
+  background: #ffffffd9;
   color: var(--ink);
   text-align: left;
-  transition: border-color .15s, transform .15s, box-shadow .15s;
+  box-shadow: 0 1px 2px #5515260a;
+  transition: border-color .2s, transform .2s, box-shadow .2s;
 }
 .suggestion:not(:disabled):hover {
-  border-color: var(--maroon-button);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px #55152614;
+  border-color: #6d1a2d66;
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px #5515261a;
 }
-.suggestion-topic {
+.suggestion-head {
   display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 1rem;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
 }
-.suggestion-question { font-size: 1.15rem; font-weight: 700; line-height: 1.4; }
+.suggestion-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #f6ebee;
+  fill: none;
+  stroke: var(--maroon-button);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.suggestion-arrow {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 7px;
+  border-radius: 50%;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: background .2s, stroke .2s;
+}
+.suggestion:not(:disabled):hover .suggestion-arrow { background: var(--maroon-button); stroke: white; }
+.suggestion-topic {
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.suggestion-question { font-size: 1.05rem; font-weight: 650; line-height: 1.45; }
 
 /* Conversation */
 .messages {
@@ -236,12 +302,12 @@ button:disabled { opacity: .55; cursor: default; }
   align-items: center;
   gap: 16px;
   padding: 10px 10px 10px 24px;
-  border: 1px solid var(--composer-line);
+  border: 2px solid var(--maroon-button);
   border-radius: 18px;
   background: white;
   box-shadow: 0 8px 28px #55152610;
 }
-.composer:focus-within { border-color: var(--maroon-button); }
+.composer:focus-within { border-color: var(--maroon-deep); }
 .composer input {
   flex: 1;
   min-width: 0;
@@ -263,8 +329,27 @@ button:disabled { opacity: .55; cursor: default; }
   font-size: 1rem;
   font-weight: 700;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background .15s;
+}
+.composer button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .composer button:not(:disabled):hover { background: var(--maroon); }
+.composer-note {
+  margin: 12px 0 0;
+  color: #8a7a7e;
+  font-size: .8rem;
+  text-align: center;
+}
 
 /* ---------- Smaller screens ---------- */
 @media (max-width: 1000px) {
@@ -287,12 +372,20 @@ button:disabled { opacity: .55; cursor: default; }
   .download { padding: 7px 12px; }
   .empty-state, .messages, .composer-area { padding-inline: 16px; }
   .composer-area { padding-bottom: 80px; }
+  .chat-body.is-empty + .composer-row .composer-area { padding-bottom: 16px; }
   .empty-state { padding-top: 12px; }
-  .intro { font-size: 0.8rem; margin: 10px 0 20px; }
+  .intro { font-size: 0.8rem; margin: 10px auto 20px; }
+  .eyebrow { margin-bottom: 12px; font-size: .7rem; }
+  .composer-note { font-size: .72rem; }
   .message { max-width: 92%; }
   .composer { padding-left: 16px; }
   .composer input { font-size: 1rem; }
   .composer button { padding: 11px 16px; font-size: 1rem; }
+}
+
+@media (max-height: 700px) {
+  .chat-body.is-empty + .composer-row .composer-area { padding-bottom: 24px; }
+  .eyebrow { margin-bottom: 12px; }
 }
 
 @media (max-width: 400px) {

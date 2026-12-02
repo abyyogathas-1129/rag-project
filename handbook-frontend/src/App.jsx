@@ -69,7 +69,7 @@ export default function App() {
           </a>
         </header>
 
-        <div className="chat-body" ref={bodyRef}>
+        <div className={messages.length === 0 ? 'chat-body is-empty' : 'chat-body'} ref={bodyRef}>
           {messages.length === 0 ? (
             <EmptyState onPick={sendQuestion} disabled={busy} />
           ) : (
@@ -77,9 +77,11 @@ export default function App() {
           )}
         </div>
 
-        <div className="composer-area">
-          {status && <p className="status" role="status">{status}</p>}
-          <ChatForm onSend={sendQuestion} disabled={busy} inputRef={inputRef} />
+        <div className="composer-row">
+          <div className="composer-area">
+            {status && <p className="status" role="status">{status}</p>}
+            <ChatForm onSend={sendQuestion} disabled={busy} inputRef={inputRef} />
+          </div>
         </div>
       </main>
     </div>
