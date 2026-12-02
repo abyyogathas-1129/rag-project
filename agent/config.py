@@ -10,6 +10,7 @@ from openai import OpenAI
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PDF_PATH = PROJECT_ROOT / "data" / "Student Handbook 2024.2025 Final. ENG.pdf"
 CHROMA_PATH = PROJECT_ROOT / "chroma_db"
+PAGE_NUMBERS_PATH = CHROMA_PATH / "printed_pages.json"  # PDF page -> page number printed in the book
 FRONTEND_DIST = PROJECT_ROOT / "handbook-frontend" / "dist"  # built React app (npm run build)
 COLLECTION_NAME = "university_handbook"
 

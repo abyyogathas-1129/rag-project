@@ -15,13 +15,14 @@ chat requests to this backend, so keep `python agent/main.py --web` running too.
 import argparse
 import time
 from pathlib import Path
+from threading import Event, Thread
 
 import config
 import chatbot
 import web
 from chunking import make_chunks
 from embeddings import get_embeddings
-from pdf_loader import load_pages
+from pdf_loader import load_pages, printed_page_numbers
 from vector_store import get_collection, save_chunks
 
 
@@ -63,12 +64,39 @@ def chat_in_terminal(client, collection):
         history.append({"question": question, "answer": answer})
 
 
+def page_numbers_reader(pdf_path):
+    """Start reading the book's printed page numbers in the background.
+
+    Returns a function that gives them (waiting the first time if they aren't ready yet).
+    """
+    numbers = {}
+    ready = Event()
+
+    def read():
+        try:
+            if pdf_path.is_file():
+                numbers.update(printed_page_numbers(pdf_path, config.PAGE_NUMBERS_PATH))
+        except Exception as error:  # noqa: BLE001 - links then just show PDF page numbers
+            print(f"Could not read the printed page numbers: {error}")
+        finally:
+            ready.set()
+
+    Thread(target=read, daemon=True).start()
+
+    def get():
+        ready.wait(timeout=90)
+        return numbers
+
+    return get
+
+
 def run_website(client, collection, pdf_path, open_browser=True):
     server = web.launch(
         lambda question, history: chatbot.answer(question, history, client, collection),
         pdf_path=pdf_path,
         open_browser=open_browser,
         title_fn=lambda question: chatbot.make_title(question, client),
+        page_numbers_fn=page_numbers_reader(pdf_path),
     )
     print("Press Ctrl+C to stop.")
     try:

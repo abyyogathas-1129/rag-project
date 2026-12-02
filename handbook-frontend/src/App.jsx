@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { askHandbook, makeTitle } from './api.js'
+import { askHandbook, getPageNumbers, makeTitle } from './api.js'
 import { loadChats, makeId, saveChats, toHistory } from './chatStorage.js'
 import ChatForm from './components/ChatForm.jsx'
 import EmptyState from './components/EmptyState.jsx'
@@ -10,17 +10,33 @@ const MEMORY_TURNS = 4 // earlier question/answer pairs sent with each question
 
 const makeMessage = (role, text) => ({ id: makeId(), role, text })
 
+// Remembers in this browser whether the sidebar was closed
+const SIDEBAR_KEY = 'handbook-sidebar-collapsed'
+function loadCollapsed() {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export default function App() {
   const [chats, setChats] = useState(loadChats) // saved chats, newest first
   const [chatId, setChatId] = useState(null) // the open chat (null = new, not saved yet)
   const [messages, setMessages] = useState([])
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
+  const [collapsed, setCollapsed] = useState(loadCollapsed)
+  const [pageNumbers, setPageNumbers] = useState({}) // PDF page -> page number printed in the book
   const inputRef = useRef(null)
   const bodyRef = useRef(null)
   const titlesRef = useRef({}) // AI-made chat names that arrived before the chat was saved
 
   const focusInput = () => inputRef.current?.focus()
+
+  useEffect(() => {
+    getPageNumbers().then(setPageNumbers)
+  }, [])
 
   // Put the cursor back in the box after each answer
   useEffect(() => {
@@ -45,6 +61,14 @@ export default function App() {
 
   // Save to the browser whenever the list changes
   useEffect(() => saveChats(chats), [chats])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0')
+    } catch {
+      // storage blocked: the sidebar just opens again next time
+    }
+  }, [collapsed])
 
   function showChat(id, chatMessages) {
     setChatId(id)
@@ -101,7 +125,7 @@ export default function App() {
   const firstVisit = chats.length === 0 && messages.length === 0 // nothing asked yet
 
   return (
-    <div className="app">
+    <div className={collapsed ? 'app sidebar-collapsed' : 'app'}>
       <Sidebar
         chats={chats}
         activeId={chatId}
@@ -109,6 +133,8 @@ export default function App() {
         onOpenChat={openChat}
         onDeleteChat={deleteChat}
         disabled={busy}
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((value) => !value)}
       />
 
       <main className="chat" aria-label="University handbook chat">
@@ -125,12 +151,12 @@ export default function App() {
           </a>
         </header>
 
-        {/* is-empty centers the welcome page; after the first chat the box stays at the bottom */}
-        <div className={firstVisit ? 'chat-body is-empty' : 'chat-body'} ref={bodyRef}>
+        {/* is-empty puts the question box in the middle until the chat has a message */}
+        <div className={messages.length === 0 ? 'chat-body is-empty' : 'chat-body'} ref={bodyRef}>
           {messages.length === 0 ? (
             <EmptyState onPick={sendQuestion} disabled={busy} firstVisit={firstVisit} />
           ) : (
-            <MessageList messages={messages} busy={busy} />
+            <MessageList messages={messages} busy={busy} pageNumbers={pageNumbers} />
           )}
         </div>
 

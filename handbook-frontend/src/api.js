@@ -10,6 +10,17 @@ export async function makeTitle(question) {
   return data.title
 }
 
+// PDF page -> the page number printed in the book, like {"11": "5"}.
+// The first PDF pages (cover, roman numbers) aren't counted in the book's numbering.
+export async function getPageNumbers() {
+  try {
+    const response = await fetch('/api/page-numbers')
+    return response.ok ? await response.json() : {}
+  } catch {
+    return {} // links then just show the PDF page
+  }
+}
+
 async function post(url, body) {
   const response = await fetch(url, {
     method: 'POST',

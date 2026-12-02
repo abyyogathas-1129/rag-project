@@ -2,7 +2,8 @@
 
 /api/chat          answers questions
 /api/title         makes a short name for a chat (shown in the sidebar)
-/api/handbook.pdf  downloads the handbook PDF
+/api/handbook.pdf  downloads the handbook PDF (add ?view=1 to open it in the browser)
+/api/page-numbers  the page number printed in the book for each PDF page
 everything else    the built React app
 """
 
@@ -35,20 +36,20 @@ def _find_file(url_path):
     return root / "index.html"
 
 
-def _make_handler(answer_fn, pdf_path, title_fn=None):
+def _make_handler(answer_fn, pdf_path, title_fn=None, page_numbers_fn=None):
     class Handler(BaseHTTPRequestHandler):
-        def _send_pdf(self):
+        def _send_pdf(self, inline=False):
             if not pdf_path.is_file():
                 self._send_json(404, {"error": "The handbook PDF was not found."})
                 return
             self.send_response(200)
             self.send_header("Content-Type", "application/pdf")
             self.send_header("Content-Length", str(pdf_path.stat().st_size))
-            self.send_header("Content-Disposition", f'attachment; filename="{pdf_path.name}"')
+            disposition = "inline" if inline else "attachment"  # inline = open in the browser tab
+            self.send_header("Content-Disposition", f'{disposition}; filename="{pdf_path.name}"')
             self.end_headers()
             with pdf_path.open("rb") as file:
                 shutil.copyfileobj(file, self.wfile)  # send in pieces, the PDF is large
-
 
         def _send(self, status, data, content_type):
             if isinstance(data, str):
@@ -63,9 +64,18 @@ def _make_handler(answer_fn, pdf_path, title_fn=None):
             self._send(status, json.dumps(payload), "application/json; charset=utf-8")
 
         def do_GET(self):
-            path = urlsplit(self.path).path
+            url = urlsplit(self.path)
+            path = url.path
             if path == "/api/handbook.pdf":
-                self._send_pdf()
+                self._send_pdf(inline="view=1" in url.query)
+                return
+            if path == "/api/page-numbers":
+                try:
+                    numbers = page_numbers_fn() if page_numbers_fn else {}
+                except Exception as error:  # noqa: BLE001 - the chat still works without them
+                    print(f"Could not read page numbers: {error}")
+                    numbers = {}
+                self._send_json(200, numbers)
                 return
             if path.startswith("/api/"):
                 self._send_json(404, {"error": "Not found"})
@@ -115,13 +125,13 @@ def _make_handler(answer_fn, pdf_path, title_fn=None):
     return Handler
 
 
-def launch(answer_fn, pdf_path, port=8000, open_browser=True, title_fn=None):
+def launch(answer_fn, pdf_path, port=8000, open_browser=True, title_fn=None, page_numbers_fn=None):
     """Start the backend in the background.
 
     answer_fn(question, history) must return the answer text;
     title_fn(question) returns a short chat name for the sidebar.
     """
-    handler = _make_handler(answer_fn, pdf_path, title_fn)
+    handler = _make_handler(answer_fn, pdf_path, title_fn, page_numbers_fn)
     try:
         server = ThreadingHTTPServer(("127.0.0.1", port), handler)
     except OSError:  # port already in use: let the system pick a free one
