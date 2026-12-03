@@ -1,0 +1,15 @@
+# Start:  docker compose up --build
+# Open:   http://localhost:8000
+# Stop:   docker compose down
+services:
+  handbook:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"         # only this computer can open it
+    # Azure OpenAI endpoint and key are read from .env (never baked into the image)
+    env_file: .env
+    volumes:
+      - ./data:/app/data:ro          # the handbook PDF (read only)
+      - ./chroma_db:/app/chroma_db   # the search database, so it is built only once
+    init: true                       # lets `docker compose down` stop the app quickly
+    restart: unless-stopped

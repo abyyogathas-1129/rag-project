@@ -9,6 +9,7 @@ everything else    the built React app
 
 import json
 import mimetypes
+import os
 import shutil
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -132,10 +133,13 @@ def launch(answer_fn, pdf_path, port=8000, open_browser=True, title_fn=None, pag
     title_fn(question) returns a short chat name for the sidebar.
     """
     handler = _make_handler(answer_fn, pdf_path, title_fn, page_numbers_fn)
+    # Only this computer can connect by default. Docker sets HOST=0.0.0.0 so the
+    # app is reachable from outside the container.
+    host = os.getenv("HOST", "127.0.0.1")
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+        server = ThreadingHTTPServer((host, port), handler)
     except OSError:  # port already in use: let the system pick a free one
-        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        server = ThreadingHTTPServer((host, 0), handler)
         print(f"Port {port} is busy, using {server.server_address[1]} instead "
               "(npm run dev only forwards to 8000).")
 

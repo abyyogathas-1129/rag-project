@@ -1,0 +1,14 @@
+# Secrets: passed in by docker-compose.yml at run time, never copied into the image
+.env
+
+# Local-only folders (data and chroma_db are mounted by docker-compose.yml)
+.git
+.venv
+.vscode
+**/__pycache__
+.ipynb_checkpoints
+*.ipynb
+data
+chroma_db
+handbook-frontend/node_modules
+handbook-frontend/dist
